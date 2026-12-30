@@ -3,7 +3,7 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-30T01:04:57-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-30T03:11:36-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-30T14:06:36-03:00"
   docs/decisions/technical-decisions-openapi-docs-nestjs.md: "2026-12-30T01:04:57-03:00"
   docs/phases/phase-01-configuracao-base/context.md: "2026-12-30T01:04:57-03:00"
   docs/phases/phase-02-auth/context.md: "2026-12-30T01:04:57-03:00"
@@ -78,19 +78,19 @@ _Source files:_
 
 ### phase-03-videos/TD-01
 
-**Recommendation:** **Option A (SeaweedFS)** — It covers the three features this phase depends on (multipart, presigned URLs, CORS) in a maintained, permissively licensed project. Production can use AWS S3 or any compatible service through configuration only.
+**Recommendation:** It covers the three features this phase depends on (multipart, presigned URLs, CORS) in a maintained, permissively licensed project. Production can use AWS S3 or any compatible service through configuration only.
 **Libraries:** —
 
 ### phase-03-videos/TD-02
 
-**Recommendation:** **Option A (BullMQ)** — The NestJS integration and the job lifecycle features fit long FFmpeg jobs with the least custom code, which justifies one more container. Option B is a strong alternative if avoiding Redis matters more. Install `@nestjs/bullmq@^11.0.5` (the 12.x line is published as ESM), `bullmq@^6` and `ioredis@^5` (an explicit peer dependency in BullMQ 6). BullMQ 6 also has a PostgreSQL backend, but `@nestjs/bullmq` 11.0.5 does not pass a backend factory to its queues and workers, so it is not used here.
+**Recommendation:** The NestJS integration and the job lifecycle features fit long FFmpeg jobs with the least custom code, which justifies one more container. Option B is a strong alternative if avoiding Redis matters more. Install `@nestjs/bullmq@^11.0.5` (the 12.x line is published as ESM), `bullmq@^6` and `ioredis@^5` (an explicit peer dependency in BullMQ 6). BullMQ 6 also has a PostgreSQL backend, but `@nestjs/bullmq` 11.0.5 does not pass a backend factory to its queues and workers, so it is not used here.
 
 Policy: 3 attempts with exponential backoff; the processor is idempotent (deterministic storage keys, safe to run twice). If enqueuing fails, the "complete upload" call returns an error and the client repeats it.
 **Libraries:** `@nestjs/bullmq@^11.0.5`, `bullmq@^6.x`, `ioredis@^5.x`
 
 ### phase-03-videos/TD-03
 
-**Recommendation:** **Option A (presigned multipart)** — It is the only option that meets "without impact on performance" by construction and keeps the Strict BFF rule intact.
+**Recommendation:** It is the only option that meets "without impact on performance" by construction and keeps the Strict BFF rule intact.
 
 Contract:
 1. **Initiate** (authenticated): validates name, type and declared size (limit 10 GiB); creates the video as draft; returns video ID, part size (100 MiB) and part URLs.
