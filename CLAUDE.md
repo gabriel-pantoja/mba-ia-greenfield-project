@@ -22,9 +22,13 @@ See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 - **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
 - **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
-- **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Object Storage** (S3 API; SeaweedFS in development) → video files and thumbnails
+- **Message Queue** (BullMQ on Redis) → video processing job queue
 - **Email Service** (SMTP) → account confirmation and password recovery
+
+## Videos
+
+Upload, processing, streaming and download live in `nestjs-project/`: the client uploads straight to the object storage through signed multipart URLs, the `video-worker` service processes the file, and playback and download use signed URLs. Modules, routes and rules are in [nestjs-project/CLAUDE.md](nestjs-project/CLAUDE.md#videos-phase-03).
 
 ## Docker Networking
 

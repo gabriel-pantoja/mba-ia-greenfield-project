@@ -159,6 +159,47 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 - **Prettier:** single quotes, trailing commas everywhere
 - **ESLint:** `no-explicit-any` allowed; `no-floating-promises` and `no-unsafe-argument` are warnings
 
+## Videos (Phase 03)
+
+Decisions and contracts: `docs/phases/phase-03-videos/` and `docs/decisions/technical-decisions-phase-03-videos.md`.
+
+| Module (`src/`) | Responsibility |
+|---|---|
+| `videos` | `Video` entity (belongs to a channel), routes and business rules |
+| `storage` | The only code that talks to S3: multipart, signed URLs, objects |
+| `queue` | BullMQ connection, queue names and the producer |
+| `media` | `ffprobe` / `ffmpeg` wrapper |
+| `video-processing` | Queue consumers (processing and cleanup), loaded only by the worker |
+
+The API (`main.ts`) and the worker (`worker.ts` + `WorkerModule`) are separate processes built from the same code. Processors never go into `AppModule`.
+
+### Routes
+
+All require authentication and only reach the owner's videos (another channel's video answers `404`). `:publicId` is the 11-character public id, not the database UUID.
+
+| Route | Does |
+|---|---|
+| `POST /videos` | Creates the draft and returns one signed URL per part |
+| `GET /videos/:publicId` | Details and processing status |
+| `GET /videos/:publicId/upload` | Resumes: stored parts plus URLs for the missing ones |
+| `POST /videos/:publicId/upload/complete` | Assembles the parts and queues the processing (`202`) |
+| `POST /videos/:publicId/reprocess` | Queues again after `PROCESSING_FAILED` (`202`) |
+| `GET /videos/:publicId/playback` | Signed URL for streaming (HTTP Range) |
+| `GET /videos/:publicId/download` | Signed URL that downloads as an attachment |
+
+### Rules
+
+- Video bytes never pass through the API: the client sends and receives them straight from the storage.
+- `publication_status` (`draft`) is independent from `processing_status` (`uploading → processing → ready | failed`).
+- `failure_reason`: `INVALID_MEDIA`, `UNSUPPORTED_CODEC` and `FILE_TOO_LARGE` are permanent; only `PROCESSING_FAILED` (3 attempts exhausted) can be reprocessed.
+- Limits are in `config/video.config.ts`: 10 GiB per file, 100 MiB parts, signed URLs valid for 6 hours. These routes allow 120 requests per minute per user.
+- Accepted files: MP4 (H.264 + AAC) and WebM (VP8/VP9 + Opus/Vorbis); audio is optional. MP4 is remuxed to faststart; WebM is served as uploaded.
+- Uploads still `uploading` after 7 days are removed by an hourly job.
+
+### Testing
+
+Integration and e2e suites use the real `db`, `redis` and `seaweedfs`. `src/test/setup-env.ts` points the signed URLs to the internal endpoint and uses a separate queue prefix, so a running `video-worker` does not take test jobs. These suites clear the tables of the development database.
+
 ## REST Conventions
 
 This is a RESTful API. All endpoints must follow standard REST conventions — correct HTTP methods, proper status codes, plural resource nouns, and consistent URL structure. Details are enforced via rules on controller files.
