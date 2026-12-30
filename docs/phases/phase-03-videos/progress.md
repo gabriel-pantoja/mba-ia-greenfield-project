@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 13/15 completed
+**SIs:** 14/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -79,8 +79,8 @@
 - **Observations:** none
 
 ### SI-03.14 — Limpeza Periódica de Uploads
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 2 integração
 - **Observations:** none
 
 ### SI-03.15 — Contrato OpenAPI e Documentação
