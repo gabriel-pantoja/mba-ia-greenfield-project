@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 1/15 completed
+**SIs:** 2/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -13,8 +13,8 @@
   - The missing-credentials criterion was verified through the Joi schema test, not by booting the application.
 
 ### SI-03.2 — Módulo de Armazenamento
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 9 passing
 - **Observations:** none
 
 ### SI-03.3 — Entidade Video e Migração
