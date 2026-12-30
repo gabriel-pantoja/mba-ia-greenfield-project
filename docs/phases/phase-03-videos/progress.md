@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 11/15 completed
+**SIs:** 12/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -69,8 +69,8 @@
 - **Observations:** none
 
 ### SI-03.12 — Reprocessar Vídeo
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 3 unit, 3 E2E
 - **Observations:** none
 
 ### SI-03.13 — Playback e Download

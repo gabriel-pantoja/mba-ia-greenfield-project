@@ -5,6 +5,7 @@ import { ChannelsService } from '../channels/channels.service';
 import {
   QueueUnavailableException,
   UploadNotInProgressException,
+  VideoNotReprocessableException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
@@ -201,6 +202,48 @@ describe('VideosService', () => {
         expect.anything(),
         expect.objectContaining({ processing_status: 'processing' }),
       );
+    });
+  });
+
+  describe('reprocess', () => {
+    const failed = (failure_reason: string) => ({
+      id: 'video-id',
+      public_id: 'public',
+      processing_status: ProcessingStatus.FAILED,
+      failure_reason,
+    });
+
+    it('should queue again after a transient failure', async () => {
+      videos.findOne.mockResolvedValue(failed('PROCESSING_FAILED'));
+
+      await service.reprocess('public', 'user');
+
+      expect(queue.enqueueProcessing).toHaveBeenCalledWith('video-id');
+      expect(videos.update).toHaveBeenCalledWith(expect.anything(), {
+        processing_status: 'processing',
+        failure_reason: null,
+      });
+    });
+
+    it('should refuse a permanent failure', async () => {
+      videos.findOne.mockResolvedValue(failed('INVALID_MEDIA'));
+
+      await expect(service.reprocess('public', 'user')).rejects.toThrow(
+        VideoNotReprocessableException,
+      );
+      expect(queue.enqueueProcessing).not.toHaveBeenCalled();
+    });
+
+    it('should stay failed when the queue is down', async () => {
+      videos.findOne.mockResolvedValue(failed('PROCESSING_FAILED'));
+      queue.enqueueProcessing.mockRejectedValue(
+        new QueueUnavailableException(),
+      );
+
+      await expect(service.reprocess('public', 'user')).rejects.toThrow(
+        QueueUnavailableException,
+      );
+      expect(videos.update).not.toHaveBeenCalled();
     });
   });
 });

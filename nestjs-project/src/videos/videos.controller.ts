@@ -113,4 +113,20 @@ export class VideosController {
   ): Promise<ProcessingAcceptedResponseDto> {
     return this.videosService.completeUpload(publicId, user.sub, dto);
   }
+
+  @Post(':publicId/reprocess')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Process again a video that failed for a temporary reason',
+  })
+  @ApiResponse({ status: 202, type: ProcessingAcceptedResponseDto })
+  @ApiResponse({ status: 404, schema: errorSchema })
+  @ApiResponse({ status: 409, schema: errorSchema })
+  @ApiResponse({ status: 503, schema: errorSchema })
+  reprocess(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<ProcessingAcceptedResponseDto> {
+    return this.videosService.reprocess(publicId, user.sub);
+  }
 }

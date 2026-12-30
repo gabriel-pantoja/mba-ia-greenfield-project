@@ -8,6 +8,7 @@ import {
   InvalidUploadPartsException,
   UploadNotInProgressException,
   VideoNotFoundException,
+  VideoNotReprocessableException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
@@ -212,6 +213,35 @@ export class VideosService {
     await this.videos.update(
       { id: video.id, processing_status: ProcessingStatus.UPLOADING },
       { processing_status: ProcessingStatus.PROCESSING, upload_id: null },
+    );
+
+    return {
+      id: video.public_id,
+      processing_status: ProcessingStatus.PROCESSING,
+    };
+  }
+
+  async reprocess(
+    publicId: string,
+    userId: string,
+  ): Promise<ProcessingAcceptedResponseDto> {
+    const video = await this.findOwned(publicId, userId);
+    const transientFailure = {
+      processing_status: ProcessingStatus.FAILED,
+      failure_reason: FailureReason.PROCESSING_FAILED,
+    };
+    if (
+      video.processing_status !== transientFailure.processing_status ||
+      video.failure_reason !== transientFailure.failure_reason
+    ) {
+      throw new VideoNotReprocessableException();
+    }
+
+    await this.videoQueue.enqueueProcessing(video.id);
+    // Conditional, because the worker may already have finished the video
+    await this.videos.update(
+      { id: video.id, ...transientFailure },
+      { processing_status: ProcessingStatus.PROCESSING, failure_reason: null },
     );
 
     return {
