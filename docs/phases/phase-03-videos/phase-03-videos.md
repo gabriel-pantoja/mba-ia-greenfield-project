@@ -702,8 +702,8 @@ SI-03.15 — depends on SI-03.5, SI-03.6, SI-03.7, SI-03.8, SI-03.12, SI-03.13
 
 **Full test suites:**
 
-- [ ] Testes unitários e de integração passam (`cd nestjs-project && docker compose exec nestjs-api npm test -- --runInBand`)
-- [ ] Testes E2E passam (`cd nestjs-project && docker compose exec nestjs-api npm run test:e2e`)
-- [ ] Checagem de tipos passa (`cd nestjs-project && docker compose exec nestjs-api npx tsc --noEmit`)
-- [ ] Lint passa (`cd nestjs-project && docker compose exec nestjs-api npm run lint`)
-- [ ] Build passa (`cd nestjs-project && docker compose exec nestjs-api npm run build`)
+- [x] Testes unitários e de integração passam (`cd nestjs-project && docker compose exec nestjs-api npm test -- --runInBand`)
+- [x] Testes E2E passam (`cd nestjs-project && docker compose exec nestjs-api npm run test:e2e`)
+- [x] Checagem de tipos passa (`cd nestjs-project && docker compose exec nestjs-api npx tsc --noEmit`)
+- [x] Lint passa (`cd nestjs-project && docker compose exec nestjs-api npm run lint`)
+- [x] Build passa (`cd nestjs-project && docker compose exec nestjs-api npm run build`)

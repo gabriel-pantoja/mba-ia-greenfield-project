@@ -1,6 +1,6 @@
 # phase-03-videos — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 15/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
@@ -88,3 +88,8 @@
 - **Tests:** 1 integração (10 no arquivo)
 - **Observations:**
   - O `openapi.json` exportado não traz os campos dos DTOs (também os de auth): o export via ts-node não aplica o plugin do Swagger. Anterior à Fase 03.
+
+## Verificação final
+- Unit + integração: 210/210. E2E: 72/72. `tsc --noEmit`, lint e build sem erros.
+- Ponta a ponta com API e worker rodando: arquivo de 3,3 GB em 35 partes, com retomada, até `ready`; playback `206` e download completo.
+- Não verificado: arquivo de 10 GB e o passo a passo do README em um clone limpo.
