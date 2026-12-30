@@ -689,7 +689,7 @@ SI-03.15 — depends on SI-03.5, SI-03.6, SI-03.7, SI-03.8, SI-03.12, SI-03.13
 - [x] SI-03.3 — Entidade Video e Migração
 - [x] SI-03.4 — Módulo de Fila e Produtor
 - [x] SI-03.5 — Iniciar Upload
-- [ ] SI-03.6 — Consultar Vídeo
+- [x] SI-03.6 — Consultar Vídeo
 - [ ] SI-03.7 — Retomar Upload
 - [ ] SI-03.8 — Concluir Upload
 - [ ] SI-03.9 — Serviço de Mídia

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 5/15 completed
+**SIs:** 6/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -36,8 +36,8 @@
 - **Observations:** none
 
 ### SI-03.6 — Consultar Vídeo
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 1 integração, 2 E2E
 - **Observations:** none
 
 ### SI-03.7 — Retomar Upload

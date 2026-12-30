@@ -4,10 +4,14 @@ import type { ConfigType } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { ChannelsService } from '../channels/channels.service';
-import { VideoTooLargeException } from '../common/exceptions/domain.exception';
+import {
+  VideoNotFoundException,
+  VideoTooLargeException,
+} from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
 import { StorageService } from '../storage/storage.service';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import { VideoResponseDto } from './dto/video-response.dto';
 import {
   InitiateUploadResponseDto,
   SignedPartDto,
@@ -84,6 +88,43 @@ export class VideosService {
       processing_status: video.processing_status,
       part_size: this.config.partSizeBytes,
       parts: await this.signParts(key, uploadId, partNumbers),
+    };
+  }
+
+  /** Another channel's video is reported as missing, so its existence does not leak */
+  async findOwned(publicId: string, userId: string): Promise<Video> {
+    const video = await this.videos.findOne({
+      where: { public_id: publicId, channel: { user_id: userId } },
+    });
+    if (!video) throw new VideoNotFoundException();
+    return video;
+  }
+
+  async getDetails(
+    publicId: string,
+    userId: string,
+  ): Promise<VideoResponseDto> {
+    const video = await this.findOwned(publicId, userId);
+    return {
+      id: video.public_id,
+      original_filename: video.original_filename,
+      content_type: video.content_type,
+      size_bytes: video.size_bytes,
+      publication_status: video.publication_status,
+      processing_status: video.processing_status,
+      failure_reason: video.failure_reason,
+      duration_seconds: video.duration_seconds,
+      width: video.width,
+      height: video.height,
+      container: video.container,
+      video_codec: video.video_codec,
+      audio_codec: video.audio_codec,
+      thumbnail_url: video.thumbnail_key
+        ? await this.storage.signGetUrl(video.thumbnail_key, {
+            expiresInSeconds: this.config.urlExpirationSeconds,
+          })
+        : null,
+      created_at: video.created_at,
     };
   }
 

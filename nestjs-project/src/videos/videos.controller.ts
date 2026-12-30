@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -12,6 +12,7 @@ import type { JwtPayload } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import { VideoResponseDto } from './dto/video-response.dto';
 import { InitiateUploadResponseDto } from './dto/upload-response.dto';
 import { VideosService } from './videos.service';
 
@@ -50,5 +51,16 @@ export class VideosController {
     const upload = await this.videosService.initiateUpload(user.sub, dto);
     res.location(`/videos/${upload.id}`);
     return upload;
+  }
+
+  @Get(':publicId')
+  @ApiOperation({ summary: 'Get one of your videos and its processing status' })
+  @ApiResponse({ status: 200, type: VideoResponseDto })
+  @ApiResponse({ status: 404, schema: errorSchema })
+  getVideo(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<VideoResponseDto> {
+    return this.videosService.getDetails(publicId, user.sub);
   }
 }
