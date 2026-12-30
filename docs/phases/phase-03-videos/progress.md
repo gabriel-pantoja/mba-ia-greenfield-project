@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/15 completed
+**SIs:** 4/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -25,9 +25,10 @@
   - `cleanAllTables` não mudou: a cascata a partir de `channels` já remove os vídeos.
 
 ### SI-03.4 — Módulo de Fila e Produtor
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 3 passing
+- **Observations:**
+  - Além de `enableOfflineQueue: false`, o enfileiramento tem limite de 3s: o BullMQ segura o `add` até a primeira conexão.
 
 ### SI-03.5 — Iniciar Upload
 - **Status:** pending

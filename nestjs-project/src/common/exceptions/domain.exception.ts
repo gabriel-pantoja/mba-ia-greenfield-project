@@ -48,3 +48,13 @@ export class TokenReuseDetectedException extends DomainException {
     );
   }
 }
+
+export class QueueUnavailableException extends DomainException {
+  constructor() {
+    super(
+      'QUEUE_UNAVAILABLE',
+      503,
+      'Processing queue is unavailable, try again',
+    );
+  }
+}
