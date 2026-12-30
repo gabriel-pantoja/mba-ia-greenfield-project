@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 2/15 completed
+**SIs:** 3/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -18,9 +18,11 @@
 - **Observations:** none
 
 ### SI-03.3 — Entidade Video e Migração
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 6 passing
+- **Observations:**
+  - Relação `Video → Channel` unidirecional: o lado inverso em `Channel` obrigaria todos os testes que usam `Channel` a carregar `Video`.
+  - `cleanAllTables` não mudou: a cascata a partir de `channels` já remove os vídeos.
 
 ### SI-03.4 — Módulo de Fila e Produtor
 - **Status:** pending
