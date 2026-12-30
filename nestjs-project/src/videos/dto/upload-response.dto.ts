@@ -12,3 +12,15 @@ export class InitiateUploadResponseDto {
   part_size: number;
   parts: SignedPartDto[];
 }
+
+export class UploadedPartDto {
+  part_number: number;
+  etag: string;
+  size: number;
+}
+
+export class ResumeUploadResponseDto {
+  part_size: number;
+  uploaded_parts: UploadedPartDto[];
+  parts: SignedPartDto[];
+}

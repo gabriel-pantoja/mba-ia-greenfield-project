@@ -2,11 +2,14 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { QueryFailedError } from 'typeorm';
 import { ChannelsService } from '../channels/channels.service';
-import { VideoTooLargeException } from '../common/exceptions/domain.exception';
+import {
+  UploadNotInProgressException,
+  VideoTooLargeException,
+} from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
 import { StorageService } from '../storage/storage.service';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
-import { Video } from './entities/video.entity';
+import { ProcessingStatus, Video } from './entities/video.entity';
 import { VideosService } from './videos.service';
 
 const GIB = 1024 ** 3;
@@ -26,11 +29,14 @@ describe('VideosService', () => {
   const videos = {
     create: jest.fn((data: Partial<Video>) => data),
     insert: jest.fn(),
+    findOne: jest.fn(),
   };
   const storage = {
     createMultipartUpload: jest.fn(),
     signUploadPartUrl: jest.fn(),
     abortMultipartUpload: jest.fn(),
+    listParts: jest.fn(),
+    headObject: jest.fn(),
   };
   const channels = { findByUserId: jest.fn() };
 
@@ -100,6 +106,38 @@ describe('VideosService', () => {
         expect.stringMatching(/^videos\/.+\/source$/),
         'upload-id',
       );
+    });
+  });
+
+  describe('resumeUpload', () => {
+    const video = (processing_status: ProcessingStatus) => ({
+      processing_status,
+      source_key: 'videos/1/source',
+      upload_id: 'upload-id',
+      size_bytes: 250 * 1024 ** 2,
+    });
+
+    it('should sign only the missing parts', async () => {
+      videos.findOne.mockResolvedValue(video(ProcessingStatus.UPLOADING));
+      storage.listParts.mockResolvedValue([
+        { partNumber: 2, etag: '"b"', size: 1 },
+      ]);
+
+      const result = await service.resumeUpload('public', 'user');
+
+      expect(result.parts.map((part) => part.part_number)).toEqual([1, 3]);
+      expect(result.uploaded_parts).toEqual([
+        { part_number: 2, etag: '"b"', size: 1 },
+      ]);
+    });
+
+    it('should refuse a video that is no longer uploading', async () => {
+      videos.findOne.mockResolvedValue(video(ProcessingStatus.PROCESSING));
+
+      await expect(service.resumeUpload('public', 'user')).rejects.toThrow(
+        UploadNotInProgressException,
+      );
+      expect(storage.listParts).not.toHaveBeenCalled();
     });
   });
 });

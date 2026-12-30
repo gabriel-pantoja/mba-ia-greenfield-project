@@ -13,7 +13,10 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
-import { InitiateUploadResponseDto } from './dto/upload-response.dto';
+import {
+  InitiateUploadResponseDto,
+  ResumeUploadResponseDto,
+} from './dto/upload-response.dto';
 import { VideosService } from './videos.service';
 
 const errorSchema = { $ref: getSchemaPath(ApiErrorEnvelope) };
@@ -62,5 +65,20 @@ export class VideosController {
     @Param('publicId') publicId: string,
   ): Promise<VideoResponseDto> {
     return this.videosService.getDetails(publicId, user.sub);
+  }
+
+  @Get(':publicId/upload')
+  @ApiOperation({
+    summary: 'Resume an upload',
+    description: 'Lists the stored parts and signs URLs for the missing ones.',
+  })
+  @ApiResponse({ status: 200, type: ResumeUploadResponseDto })
+  @ApiResponse({ status: 404, schema: errorSchema })
+  @ApiResponse({ status: 409, schema: errorSchema })
+  resumeUpload(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<ResumeUploadResponseDto> {
+    return this.videosService.resumeUpload(publicId, user.sub);
   }
 }

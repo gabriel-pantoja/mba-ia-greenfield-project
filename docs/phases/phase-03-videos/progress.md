@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 6/15 completed
+**SIs:** 7/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -41,9 +41,10 @@
 - **Observations:** none
 
 ### SI-03.7 — Retomar Upload
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 2 unit, 2 E2E
+- **Observations:**
+  - Se o multipart já foi montado e o enfileiramento falhou, a rota devolve listas vazias para o cliente repetir a conclusão.
 
 ### SI-03.8 — Concluir Upload
 - **Status:** pending

@@ -5,15 +5,18 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { ChannelsService } from '../channels/channels.service';
 import {
+  UploadNotInProgressException,
   VideoNotFoundException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
-import { StorageService } from '../storage/storage.service';
+import { UploadNotFoundError } from '../storage/storage.errors';
+import { StorageService, UploadedPart } from '../storage/storage.service';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
 import {
   InitiateUploadResponseDto,
+  ResumeUploadResponseDto,
   SignedPartDto,
 } from './dto/upload-response.dto';
 import {
@@ -79,15 +82,16 @@ export class VideosService {
       throw error;
     }
 
-    const partCount = Math.ceil(dto.size_bytes / this.config.partSizeBytes);
-    const partNumbers = Array.from({ length: partCount }, (_, i) => i + 1);
-
     return {
       id: video.public_id,
       publication_status: video.publication_status,
       processing_status: video.processing_status,
       part_size: this.config.partSizeBytes,
-      parts: await this.signParts(key, uploadId, partNumbers),
+      parts: await this.signParts(
+        key,
+        uploadId,
+        this.partNumbers(dto.size_bytes),
+      ),
     };
   }
 
@@ -126,6 +130,62 @@ export class VideosService {
         : null,
       created_at: video.created_at,
     };
+  }
+
+  async resumeUpload(
+    publicId: string,
+    userId: string,
+  ): Promise<ResumeUploadResponseDto> {
+    const video = await this.findUploading(publicId, userId);
+    const key = video.source_key!;
+    const uploadId = video.upload_id!;
+
+    let uploaded: UploadedPart[];
+    try {
+      uploaded = await this.storage.listParts(key, uploadId);
+    } catch (error) {
+      if (!(error instanceof UploadNotFoundError)) throw error;
+      // Already assembled but not yet enqueued: nothing is left to send
+      if (!(await this.storage.headObject(key))) {
+        throw new UploadNotInProgressException();
+      }
+      return {
+        part_size: this.config.partSizeBytes,
+        uploaded_parts: [],
+        parts: [],
+      };
+    }
+
+    const sent = new Set(uploaded.map((part) => part.partNumber));
+    const missing = this.partNumbers(video.size_bytes).filter(
+      (partNumber) => !sent.has(partNumber),
+    );
+
+    return {
+      part_size: this.config.partSizeBytes,
+      uploaded_parts: uploaded.map((part) => ({
+        part_number: part.partNumber,
+        etag: part.etag,
+        size: part.size,
+      })),
+      parts: await this.signParts(key, uploadId, missing),
+    };
+  }
+
+  private async findUploading(
+    publicId: string,
+    userId: string,
+  ): Promise<Video> {
+    const video = await this.findOwned(publicId, userId);
+    if (video.processing_status !== ProcessingStatus.UPLOADING) {
+      throw new UploadNotInProgressException();
+    }
+    return video;
+  }
+
+  private partNumbers(sizeBytes: number): number[] {
+    const count = Math.ceil(sizeBytes / this.config.partSizeBytes);
+    return Array.from({ length: count }, (_, i) => i + 1);
   }
 
   private async insertDraft(data: Partial<Video>): Promise<Video> {
