@@ -128,4 +128,33 @@ describe('exportSpec (integration)', () => {
       }
     }
   });
+
+  it('includes the seven video routes with errors in the standard envelope', () => {
+    const paths = document.paths as Record<
+      string,
+      Record<
+        string,
+        { responses: Record<string, { content?: Record<string, unknown> }> }
+      >
+    >;
+    const routes = [
+      ['/videos', 'post'],
+      ['/videos/{publicId}', 'get'],
+      ['/videos/{publicId}/upload', 'get'],
+      ['/videos/{publicId}/upload/complete', 'post'],
+      ['/videos/{publicId}/reprocess', 'post'],
+      ['/videos/{publicId}/playback', 'get'],
+      ['/videos/{publicId}/download', 'get'],
+    ];
+
+    for (const [path, method] of routes) {
+      const responses = paths[path]?.[method]?.responses;
+      expect(responses).toBeDefined();
+      const errors = Object.entries(responses).filter(([code]) => +code >= 400);
+      expect(errors.length).toBeGreaterThan(0);
+      for (const [, response] of errors) {
+        expect(JSON.stringify(response.content)).toContain('ApiErrorEnvelope');
+      }
+    }
+  });
 });

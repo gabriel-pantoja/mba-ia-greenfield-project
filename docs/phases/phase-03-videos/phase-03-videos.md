@@ -698,7 +698,7 @@ SI-03.15 — depends on SI-03.5, SI-03.6, SI-03.7, SI-03.8, SI-03.12, SI-03.13
 - [x] SI-03.12 — Reprocessar Vídeo
 - [x] SI-03.13 — Playback e Download
 - [x] SI-03.14 — Limpeza Periódica de Uploads
-- [ ] SI-03.15 — Contrato OpenAPI e Documentação
+- [x] SI-03.15 — Contrato OpenAPI e Documentação
 
 **Full test suites:**
 

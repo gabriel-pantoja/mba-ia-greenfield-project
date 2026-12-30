@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 14/15 completed
+**SIs:** 15/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -84,6 +84,7 @@
 - **Observations:** none
 
 ### SI-03.15 — Contrato OpenAPI e Documentação
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 1 integração (10 no arquivo)
+- **Observations:**
+  - O `openapi.json` exportado não traz os campos dos DTOs (também os de auth): o export via ts-node não aplica o plugin do Swagger. Anterior à Fase 03.

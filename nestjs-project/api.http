@@ -118,3 +118,57 @@ Content-Type: {{contentType}}
   "token": "{{resetToken}}",
   "new_password": "new-password123"
 }
+
+
+###
+# ─────────────────────────────────────────────
+# VÍDEOS (exigem login; o processamento roda no serviço video-worker)
+# ─────────────────────────────────────────────
+
+# Preencher com o "id" devolvido pelo início do upload
+@videoId = <id do video>
+# Preencher com o header ETag devolvido pelo PUT de cada parte
+@etag = <etag da parte 1>
+
+### 10. Iniciar upload — size_bytes é o tamanho exato do arquivo
+POST {{baseUrl}}/videos
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "file_name": "video.mp4",
+  "content_type": "video/mp4",
+  "size_bytes": 1048576
+}
+
+# Envie cada parte (100 MiB; a última com o restante) direto ao armazenamento:
+#   curl -i -X PUT --upload-file video.mp4 "<url da parte>"
+
+### 11. Retomar upload — partes já gravadas e URLs das que faltam
+GET {{baseUrl}}/videos/{{videoId}}/upload
+Authorization: Bearer {{accessToken}}
+
+### 12. Concluir upload
+POST {{baseUrl}}/videos/{{videoId}}/upload/complete
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "parts": [{ "part_number": 1, "etag": {{etag}} }]
+}
+
+### 13. Consultar vídeo e status do processamento
+GET {{baseUrl}}/videos/{{videoId}}
+Authorization: Bearer {{accessToken}}
+
+### 14. Reprocessar após falha temporária
+POST {{baseUrl}}/videos/{{videoId}}/reprocess
+Authorization: Bearer {{accessToken}}
+
+### 15. URL para assistir (aceita Range)
+GET {{baseUrl}}/videos/{{videoId}}/playback
+Authorization: Bearer {{accessToken}}
+
+### 16. URL para baixar
+GET {{baseUrl}}/videos/{{videoId}}/download
+Authorization: Bearer {{accessToken}}

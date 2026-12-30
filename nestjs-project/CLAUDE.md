@@ -34,6 +34,9 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `redis` — job queue (BullMQ), reachable only inside the network
+- `seaweedfs` — S3 object storage, port `8333`. `S3_PUBLIC_ENDPOINT` only signs URLs used by the browser
+- `video-worker` — runs `npm run start:worker:dev`, no HTTP port. It does not reload: `docker compose restart video-worker` after changing code
 
 All verification and teardown commands run on the **host machine**:
 

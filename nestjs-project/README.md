@@ -21,34 +21,42 @@
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## StreamTube API
 
 ## Project setup
 
-```bash
-$ npm install
-```
-
-## Compile and run the project
+Everything runs in Docker. From this folder:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+cp .env.example .env
+docker compose up -d
+docker compose exec nestjs-api npm install
+docker compose exec nestjs-api npm run migration:run
+docker compose restart video-worker
+docker compose exec nestjs-api npm run start:dev
 ```
+
+| Service | Role | Host port |
+|---|---|---|
+| `nestjs-api` | REST API | 3000 |
+| `video-worker` | Consumes the queue: metadata, thumbnail, playable file | none |
+| `db` | PostgreSQL | 5432 |
+| `redis` | Job queue (BullMQ) | none |
+| `seaweedfs` | Object storage (S3 API) for videos and thumbnails | 8333 |
+| `mailpit` | Development e-mail | 8025 |
+
+The browser sends and receives video bytes straight from the storage, through signed URLs. Those URLs are signed with `S3_PUBLIC_ENDPOINT` (`http://localhost:8333` in development), which must be reachable by the client. Services reach each other through `S3_ENDPOINT` (`http://seaweedfs:8333`).
+
+The worker does not reload on code changes: `docker compose restart video-worker`.
+
+Accepted files: MP4 (H.264 + AAC) and WebM (VP8/VP9 + Opus/Vorbis), up to 10 GiB. See `api.http` for the upload flow.
 
 ## Run tests
 
 ```bash
-# unit tests
-$ npm run test
+# inside the nestjs-api container
+# unit and integration tests
+$ npm run test -- --runInBand
 
 # e2e tests
 $ npm run test:e2e

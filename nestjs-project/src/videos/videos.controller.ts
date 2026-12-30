@@ -35,8 +35,12 @@ const errorSchema = { $ref: getSchemaPath(ApiErrorEnvelope) };
 
 @ApiTags('videos')
 @ApiBearerAuth('access-token')
-@ApiResponse({ status: 401, description: 'Unauthorized' })
-@ApiResponse({ status: 429, description: 'Too many requests' })
+@ApiResponse({ status: 401, description: 'Unauthorized', schema: errorSchema })
+@ApiResponse({
+  status: 429,
+  description: 'Too many requests',
+  schema: errorSchema,
+})
 @Throttle({
   default: {
     limit: 120,
