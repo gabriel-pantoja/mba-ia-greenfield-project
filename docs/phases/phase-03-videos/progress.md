@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 9/15 completed
+**SIs:** 11/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -57,13 +57,15 @@
 - **Observations:** none
 
 ### SI-03.10 — Worker e Pipeline de Processamento
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 4 unit (ramos), 2 integração, 1 compilação
+- **Observations:**
+  - Os testes usam um prefixo de fila próprio (`QUEUE_PREFIX`), então não exigem parar o `video-worker`.
+  - `test/jest-e2e.json` passou a ter `maxWorkers: 1`: as suítes E2E compartilham o banco.
 
 ### SI-03.11 — Tratamento de Falhas do Processamento
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 3 unit, 2 integração
 - **Observations:** none
 
 ### SI-03.12 — Reprocessar Vídeo
