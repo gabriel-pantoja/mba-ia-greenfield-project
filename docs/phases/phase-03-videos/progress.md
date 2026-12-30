@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 12/15 completed
+**SIs:** 13/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -74,8 +74,8 @@
 - **Observations:** none
 
 ### SI-03.13 — Playback e Download
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 2 unit, 4 E2E
 - **Observations:** none
 
 ### SI-03.14 — Limpeza Periódica de Uploads

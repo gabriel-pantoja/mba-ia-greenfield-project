@@ -8,6 +8,7 @@ import {
   InvalidUploadPartsException,
   UploadNotInProgressException,
   VideoNotFoundException,
+  VideoNotReadyException,
   VideoNotReprocessableException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
@@ -20,6 +21,7 @@ import {
 import { StorageService, UploadedPart } from '../storage/storage.service';
 import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import { SignedUrlResponseDto } from './dto/signed-url-response.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
 import {
   InitiateUploadResponseDto,
@@ -247,6 +249,47 @@ export class VideosService {
     return {
       id: video.public_id,
       processing_status: ProcessingStatus.PROCESSING,
+    };
+  }
+
+  async getPlaybackUrl(
+    publicId: string,
+    userId: string,
+  ): Promise<SignedUrlResponseDto> {
+    const video = await this.findReady(publicId, userId);
+    return this.signObject(video.playback_key!);
+  }
+
+  async getDownloadUrl(
+    publicId: string,
+    userId: string,
+  ): Promise<SignedUrlResponseDto> {
+    const video = await this.findReady(publicId, userId);
+    // The extension follows the file delivered, not the one that was uploaded
+    const name = video.original_filename.replace(/\.[^.]*$/, '');
+    return this.signObject(video.playback_key!, `${name}.${video.container}`);
+  }
+
+  private async findReady(publicId: string, userId: string): Promise<Video> {
+    const video = await this.findOwned(publicId, userId);
+    if (video.processing_status !== ProcessingStatus.READY) {
+      throw new VideoNotReadyException();
+    }
+    return video;
+  }
+
+  private async signObject(
+    key: string,
+    downloadFilename?: string,
+  ): Promise<SignedUrlResponseDto> {
+    const expiresInSeconds = this.config.urlExpirationSeconds;
+    const expires_at = new Date(Date.now() + expiresInSeconds * 1000);
+    return {
+      url: await this.storage.signGetUrl(key, {
+        expiresInSeconds,
+        downloadFilename,
+      }),
+      expires_at,
     };
   }
 

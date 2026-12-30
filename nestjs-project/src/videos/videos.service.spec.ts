@@ -5,6 +5,7 @@ import { ChannelsService } from '../channels/channels.service';
 import {
   QueueUnavailableException,
   UploadNotInProgressException,
+  VideoNotReadyException,
   VideoNotReprocessableException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
@@ -39,6 +40,7 @@ describe('VideosService', () => {
   const storage = {
     createMultipartUpload: jest.fn(),
     signUploadPartUrl: jest.fn(),
+    signGetUrl: jest.fn(),
     abortMultipartUpload: jest.fn(),
     listParts: jest.fn(),
     headObject: jest.fn(),
@@ -244,6 +246,37 @@ describe('VideosService', () => {
         QueueUnavailableException,
       );
       expect(videos.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('playback and download', () => {
+    const video = (processing_status: ProcessingStatus) => ({
+      processing_status,
+      playback_key: 'videos/1/playback.mp4',
+      original_filename: 'minha.aula.mov',
+      container: 'mp4',
+    });
+
+    it('should require a ready video', async () => {
+      videos.findOne.mockResolvedValue(video(ProcessingStatus.PROCESSING));
+
+      await expect(service.getPlaybackUrl('public', 'user')).rejects.toThrow(
+        VideoNotReadyException,
+      );
+      await expect(service.getDownloadUrl('public', 'user')).rejects.toThrow(
+        VideoNotReadyException,
+      );
+    });
+
+    it('should name the download after the delivered file', async () => {
+      videos.findOne.mockResolvedValue(video(ProcessingStatus.READY));
+
+      await service.getDownloadUrl('public', 'user');
+
+      expect(storage.signGetUrl).toHaveBeenCalledWith('videos/1/playback.mp4', {
+        expiresInSeconds: 60,
+        downloadFilename: 'minha.aula.mp4',
+      });
     });
   });
 });

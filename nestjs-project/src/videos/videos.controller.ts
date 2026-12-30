@@ -22,6 +22,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import { SignedUrlResponseDto } from './dto/signed-url-response.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
 import {
   InitiateUploadResponseDto,
@@ -128,5 +129,29 @@ export class VideosController {
     @Param('publicId') publicId: string,
   ): Promise<ProcessingAcceptedResponseDto> {
     return this.videosService.reprocess(publicId, user.sub);
+  }
+
+  @Get(':publicId/playback')
+  @ApiOperation({ summary: 'Get a signed URL to stream the video' })
+  @ApiResponse({ status: 200, type: SignedUrlResponseDto })
+  @ApiResponse({ status: 404, schema: errorSchema })
+  @ApiResponse({ status: 409, schema: errorSchema })
+  getPlaybackUrl(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<SignedUrlResponseDto> {
+    return this.videosService.getPlaybackUrl(publicId, user.sub);
+  }
+
+  @Get(':publicId/download')
+  @ApiOperation({ summary: 'Get a signed URL to download the video' })
+  @ApiResponse({ status: 200, type: SignedUrlResponseDto })
+  @ApiResponse({ status: 404, schema: errorSchema })
+  @ApiResponse({ status: 409, schema: errorSchema })
+  getDownloadUrl(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<SignedUrlResponseDto> {
+    return this.videosService.getDownloadUrl(publicId, user.sub);
   }
 }
