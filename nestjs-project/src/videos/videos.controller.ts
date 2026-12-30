@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -11,10 +20,12 @@ import type { Response } from 'express';
 import type { JwtPayload } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
+import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
 import {
   InitiateUploadResponseDto,
+  ProcessingAcceptedResponseDto,
   ResumeUploadResponseDto,
 } from './dto/upload-response.dto';
 import { VideosService } from './videos.service';
@@ -80,5 +91,26 @@ export class VideosController {
     @Param('publicId') publicId: string,
   ): Promise<ResumeUploadResponseDto> {
     return this.videosService.resumeUpload(publicId, user.sub);
+  }
+
+  @Post(':publicId/upload/complete')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary: 'Finish an upload',
+    description: 'Assembles the parts and queues the video for processing.',
+  })
+  @ApiResponse({ status: 202, type: ProcessingAcceptedResponseDto })
+  @ApiResponse({ status: 400, schema: errorSchema })
+  @ApiResponse({ status: 404, schema: errorSchema })
+  @ApiResponse({ status: 409, schema: errorSchema })
+  @ApiResponse({ status: 413, schema: errorSchema })
+  @ApiResponse({ status: 422, schema: errorSchema })
+  @ApiResponse({ status: 503, schema: errorSchema })
+  completeUpload(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+    @Body() dto: CompleteUploadDto,
+  ): Promise<ProcessingAcceptedResponseDto> {
+    return this.videosService.completeUpload(publicId, user.sub, dto);
   }
 }

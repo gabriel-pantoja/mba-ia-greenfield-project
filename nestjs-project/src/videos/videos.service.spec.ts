@@ -3,10 +3,13 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { QueryFailedError } from 'typeorm';
 import { ChannelsService } from '../channels/channels.service';
 import {
+  QueueUnavailableException,
   UploadNotInProgressException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
+import { VideoQueueService } from '../queue/video-queue.service';
+import { UploadNotFoundError } from '../storage/storage.errors';
 import { StorageService } from '../storage/storage.service';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { ProcessingStatus, Video } from './entities/video.entity';
@@ -30,6 +33,7 @@ describe('VideosService', () => {
     create: jest.fn((data: Partial<Video>) => data),
     insert: jest.fn(),
     findOne: jest.fn(),
+    update: jest.fn(),
   };
   const storage = {
     createMultipartUpload: jest.fn(),
@@ -37,7 +41,10 @@ describe('VideosService', () => {
     abortMultipartUpload: jest.fn(),
     listParts: jest.fn(),
     headObject: jest.fn(),
+    completeMultipartUpload: jest.fn(),
+    deleteObject: jest.fn(),
   };
+  const queue = { enqueueProcessing: jest.fn() };
   const channels = { findByUserId: jest.fn() };
 
   beforeEach(async () => {
@@ -53,6 +60,7 @@ describe('VideosService', () => {
         { provide: getRepositoryToken(Video), useValue: videos },
         { provide: ChannelsService, useValue: channels },
         { provide: StorageService, useValue: storage },
+        { provide: VideoQueueService, useValue: queue },
         {
           provide: videoConfig.KEY,
           useValue: {
@@ -138,6 +146,61 @@ describe('VideosService', () => {
         UploadNotInProgressException,
       );
       expect(storage.listParts).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('completeUpload', () => {
+    const parts = { parts: [{ part_number: 1, etag: '"a"' }] };
+
+    beforeEach(() => {
+      videos.findOne.mockResolvedValue({
+        id: 'video-id',
+        public_id: 'public',
+        processing_status: ProcessingStatus.UPLOADING,
+        source_key: 'videos/video-id/source',
+        upload_id: 'upload-id',
+      });
+      storage.headObject.mockResolvedValue({ size: 4 });
+    });
+
+    it('should proceed when an earlier attempt already assembled the parts', async () => {
+      storage.completeMultipartUpload.mockRejectedValue(
+        new UploadNotFoundError(),
+      );
+
+      await service.completeUpload('public', 'user', parts);
+
+      expect(queue.enqueueProcessing).toHaveBeenCalledWith('video-id');
+    });
+
+    it('should delete an oversized object and mark the video failed', async () => {
+      storage.headObject.mockResolvedValue({ size: 10 * GIB + 1 });
+
+      await expect(
+        service.completeUpload('public', 'user', parts),
+      ).rejects.toThrow(VideoTooLargeException);
+      expect(storage.deleteObject).toHaveBeenCalledWith(
+        'videos/video-id/source',
+      );
+      expect(videos.update).toHaveBeenCalledWith(
+        'video-id',
+        expect.objectContaining({ failure_reason: 'FILE_TOO_LARGE' }),
+      );
+      expect(queue.enqueueProcessing).not.toHaveBeenCalled();
+    });
+
+    it('should keep the video uploading when the queue is down', async () => {
+      queue.enqueueProcessing.mockRejectedValue(
+        new QueueUnavailableException(),
+      );
+
+      await expect(
+        service.completeUpload('public', 'user', parts),
+      ).rejects.toThrow(QueueUnavailableException);
+      expect(videos.update).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ processing_status: 'processing' }),
+      );
     });
   });
 });

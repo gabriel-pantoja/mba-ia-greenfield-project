@@ -12,8 +12,9 @@ import {
   createTestDataSource,
 } from '../test/create-test-data-source';
 import { User } from '../users/entities/user.entity';
+import { VideoQueueService } from '../queue/video-queue.service';
 import { StorageService } from '../storage/storage.service';
-import { Video } from './entities/video.entity';
+import { ProcessingStatus, Video } from './entities/video.entity';
 import { VideosModule } from './videos.module';
 import { VideosService } from './videos.service';
 
@@ -21,6 +22,7 @@ describe('VideosService (integration)', () => {
   let module: TestingModule;
   let service: VideosService;
   let storage: StorageService;
+  let queue: VideoQueueService;
   let dataSource: DataSource;
   let videos: Repository<Video>;
   let owner: User;
@@ -41,6 +43,7 @@ describe('VideosService (integration)', () => {
     }).compile();
     service = module.get(VideosService, { strict: false });
     storage = module.get(StorageService, { strict: false });
+    queue = module.get(VideoQueueService, { strict: false });
     dataSource = module.get(DataSource);
     videos = module.get(getRepositoryToken(Video), { strict: false });
   });
@@ -87,5 +90,30 @@ describe('VideosService (integration)', () => {
     await expect(
       service.findOwned(id, '00000000-0000-0000-0000-000000000000'),
     ).rejects.toThrow(VideoNotFoundException);
+  });
+
+  it('should record the real size and not override a finished video', async () => {
+    const { id, parts } = await service.initiateUpload(owner.id, {
+      file_name: 'aula.mp4',
+      content_type: 'video/mp4',
+      size_bytes: 100,
+    });
+    const put = await fetch(parts[0].url, { method: 'PUT', body: 'data' });
+    const video = await videos.findOneByOrFail({ public_id: id });
+    // The worker finishing before the API writes the new status
+    jest.spyOn(queue, 'enqueueProcessing').mockImplementationOnce(async () => {
+      await videos.update(video.id, {
+        processing_status: ProcessingStatus.READY,
+      });
+    });
+
+    await service.completeUpload(id, owner.id, {
+      parts: [{ part_number: 1, etag: put.headers.get('etag')! }],
+    });
+
+    const saved = await videos.findOneByOrFail({ id: video.id });
+    expect(saved.size_bytes).toBe(4);
+    expect(saved.processing_status).toBe(ProcessingStatus.READY);
+    await storage.deleteObject(video.source_key!);
   });
 });

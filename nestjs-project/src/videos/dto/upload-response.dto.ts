@@ -24,3 +24,8 @@ export class ResumeUploadResponseDto {
   uploaded_parts: UploadedPartDto[];
   parts: SignedPartDto[];
 }
+
+export class ProcessingAcceptedResponseDto {
+  id: string;
+  processing_status: ProcessingStatus;
+}

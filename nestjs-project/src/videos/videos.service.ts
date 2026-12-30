@@ -5,21 +5,29 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { ChannelsService } from '../channels/channels.service';
 import {
+  InvalidUploadPartsException,
   UploadNotInProgressException,
   VideoNotFoundException,
   VideoTooLargeException,
 } from '../common/exceptions/domain.exception';
 import videoConfig from '../config/video.config';
-import { UploadNotFoundError } from '../storage/storage.errors';
+import { VideoQueueService } from '../queue/video-queue.service';
+import {
+  InvalidUploadPartsError,
+  UploadNotFoundError,
+} from '../storage/storage.errors';
 import { StorageService, UploadedPart } from '../storage/storage.service';
+import { CompleteUploadDto } from './dto/complete-upload.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { VideoResponseDto } from './dto/video-response.dto';
 import {
   InitiateUploadResponseDto,
+  ProcessingAcceptedResponseDto,
   ResumeUploadResponseDto,
   SignedPartDto,
 } from './dto/upload-response.dto';
 import {
+  FailureReason,
   ProcessingStatus,
   PublicationStatus,
   Video,
@@ -44,6 +52,7 @@ export class VideosService {
     @InjectRepository(Video) private readonly videos: Repository<Video>,
     private readonly channelsService: ChannelsService,
     private readonly storage: StorageService,
+    private readonly videoQueue: VideoQueueService,
     @Inject(videoConfig.KEY)
     private readonly config: ConfigType<typeof videoConfig>,
   ) {}
@@ -170,6 +179,68 @@ export class VideosService {
       })),
       parts: await this.signParts(key, uploadId, missing),
     };
+  }
+
+  async completeUpload(
+    publicId: string,
+    userId: string,
+    dto: CompleteUploadDto,
+  ): Promise<ProcessingAcceptedResponseDto> {
+    const video = await this.findUploading(publicId, userId);
+    const key = video.source_key!;
+
+    await this.assembleParts(key, video.upload_id!, dto);
+    const object = await this.storage.headObject(key);
+    if (!object) throw new UploadNotInProgressException();
+
+    // The declared size is only a promise: the limit applies to what arrived
+    if (object.size > this.config.maxSizeBytes) {
+      await this.storage.deleteObject(key);
+      await this.videos.update(video.id, {
+        processing_status: ProcessingStatus.FAILED,
+        failure_reason: FailureReason.FILE_TOO_LARGE,
+        size_bytes: object.size,
+        upload_id: null,
+      });
+      throw new VideoTooLargeException();
+    }
+
+    await this.videos.update(video.id, { size_bytes: object.size });
+    // If this throws, the video stays `uploading` and the call can be repeated
+    await this.videoQueue.enqueueProcessing(video.id);
+    // Conditional, because the worker may already have finished the video
+    await this.videos.update(
+      { id: video.id, processing_status: ProcessingStatus.UPLOADING },
+      { processing_status: ProcessingStatus.PROCESSING, upload_id: null },
+    );
+
+    return {
+      id: video.public_id,
+      processing_status: ProcessingStatus.PROCESSING,
+    };
+  }
+
+  private async assembleParts(
+    key: string,
+    uploadId: string,
+    dto: CompleteUploadDto,
+  ): Promise<void> {
+    try {
+      await this.storage.completeMultipartUpload(
+        key,
+        uploadId,
+        dto.parts.map((part) => ({
+          partNumber: part.part_number,
+          etag: part.etag,
+        })),
+      );
+    } catch (error) {
+      if (error instanceof InvalidUploadPartsError) {
+        throw new InvalidUploadPartsException();
+      }
+      // Assembled by an earlier attempt: the caller checks the object exists
+      if (!(error instanceof UploadNotFoundError)) throw error;
+    }
   }
 
   private async findUploading(
