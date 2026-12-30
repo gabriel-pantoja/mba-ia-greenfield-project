@@ -44,13 +44,13 @@ sources_mtime:
 | Ref | Source | Scope | Topic | Status | Decision | Libraries |
 |-----|--------|-------|-------|--------|----------|-----------|
 | phase-03-videos/TD-01 | phase | Backend | S3-Compatible Storage Server for Local Development | decided | A (SeaweedFS) | — |
-| phase-03-videos/TD-02 | phase | Backend | Background Job Queue | decided | A (BullMQ on Redis) | — |
-| phase-03-videos/TD-03 | phase | Cross-layer | Upload Protocol for Files up to 10GB | decided | A (S3 multipart upload with presigned URLs) | — |
+| phase-03-videos/TD-02 | phase | Backend | Background Job Queue | decided | A (BullMQ on Redis) | @nestjs/bullmq@^11.0.5, bullmq@^6.x, ioredis@^5.x |
+| phase-03-videos/TD-03 | phase | Cross-layer | Upload Protocol for Files up to 10GB | decided | A (S3 multipart upload with presigned URLs) | @aws-sdk/client-s3@^3.x, @aws-sdk/s3-request-presigner@^3.x |
 | phase-03-videos/TD-04 | phase | Backend | Worker Deployment Topology | decided | A (separate service, same codebase) | — |
-| phase-03-videos/TD-05 | phase | Backend | Video Processing and Thumbnail Generation | decided | A (`ffprobe`/`ffmpeg` over presigned URL) | — |
+| phase-03-videos/TD-05 | phase | Backend | Video Processing and Thumbnail Generation | decided | A (`ffprobe`/`ffmpeg` over presigned URL) | @aws-sdk/lib-storage@^3.x |
 | phase-03-videos/TD-06 | phase | Cross-layer | Streaming Format | decided | A (progressive with faststart remux) | — |
 | └─ Last revision: 2026-12-30 — Audio is optional. A video without an audio track is accepted; when an audio track exis… | | | | | | |
-| phase-03-videos/TD-07 | phase | Cross-layer | Streaming and Download Delivery | decided | A (presigned GET URLs) | — |
+| phase-03-videos/TD-07 | phase | Cross-layer | Streaming and Download Delivery | decided | A (presigned GET URLs) | @aws-sdk/s3-request-presigner@^3.x |
 | └─ Last revision: 2026-12-30 — Access in Phase 03. Only the video's owner gets playback and download URLs;… | | | | | | |
 | phase-03-videos/TD-08 | phase | Cross-layer | Unique Video URL Identifier | decided | A (random short public ID) | — |
 | phase-03-videos/TD-09 | phase | Cross-layer | Video Status Lifecycle | decided | A (separate processing and publication status) | — |
@@ -86,7 +86,7 @@ _Source files:_
 **Recommendation:** **Option A (BullMQ)** — The NestJS integration and the job lifecycle features fit long FFmpeg jobs with the least custom code, which justifies one more container. Option B is a strong alternative if avoiding Redis matters more. Install `@nestjs/bullmq@^11.0.5` (the 12.x line is published as ESM), `bullmq@^6` and `ioredis@^5` (an explicit peer dependency in BullMQ 6). BullMQ 6 also has a PostgreSQL backend, but `@nestjs/bullmq` 11.0.5 does not pass a backend factory to its queues and workers, so it is not used here.
 
 Policy: 3 attempts with exponential backoff; the processor is idempotent (deterministic storage keys, safe to run twice). If enqueuing fails, the "complete upload" call returns an error and the client repeats it.
-**Libraries:** —
+**Libraries:** `@nestjs/bullmq@^11.0.5`, `bullmq@^6.x`, `ioredis@^5.x`
 
 ### phase-03-videos/TD-03
 
@@ -97,7 +97,7 @@ Contract:
 2. **Upload**: the browser `PUT`s each part to storage and keeps each `ETag`.
 3. **Resume**: the API lists parts already stored and signs new URLs for the missing ones.
 4. **Complete**: the API completes the multipart upload, checks the real object size (a presigned URL does not enforce it), rejects and deletes if over the limit, then enqueues the job.
-**Libraries:** —
+**Libraries:** `@aws-sdk/client-s3@^3.x`, `@aws-sdk/s3-request-presigner@^3.x`
 
 ### phase-03-videos/TD-04
 
@@ -112,7 +112,7 @@ Rules:
 - `ffprobe` with JSON output: duration, resolution, container, video and audio codecs, size.
 - Thumbnail: one frame at 10% of the duration, JPEG, at most 1280px wide, stored under the video's key prefix.
 - Unreadable file or unsupported codec is a permanent failure (no retry).
-**Libraries:** —
+**Libraries:** `@aws-sdk/lib-storage@^3.x`
 
 ### phase-03-videos/TD-06
 
@@ -131,7 +131,7 @@ Rules:
 **Recommendation:** Controls access to drafts without carrying video bytes in the application.
 
 Rules: URL lifetime of 6 hours for playback and download. In Phase 03 every video is a draft, so only the owner gets a URL; anonymous access arrives with publication (Phases 04 and 05).
-**Libraries:** —
+**Libraries:** `@aws-sdk/s3-request-presigner@^3.x`
 
 **Revisions:**
 - 2026-12-30 — Access in Phase 03. Only the video's owner gets playback and download URLs; anonymous access arrives with publication (Phases 04 and 05). _Rationale:_ every video in this phase is a draft, and drafts must not be public.

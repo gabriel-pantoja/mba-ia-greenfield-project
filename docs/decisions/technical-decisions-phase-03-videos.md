@@ -79,6 +79,8 @@ Policy: 3 attempts with exponential backoff; the processor is idempotent (determ
 
 **Decision:** A (BullMQ on Redis)
 
+**Libraries:** `@nestjs/bullmq@^11.0.5`, `bullmq@^6.x`, `ioredis@^5.x`
+
 ---
 
 ## TD-03: Upload Protocol for Files up to 10GB
@@ -110,6 +112,8 @@ Contract:
 4. **Complete**: the API completes the multipart upload, checks the real object size (a presigned URL does not enforce it), rejects and deletes if over the limit, then enqueues the job.
 
 **Decision:** A (S3 multipart upload with presigned URLs)
+
+**Libraries:** `@aws-sdk/client-s3@^3.x`, `@aws-sdk/s3-request-presigner@^3.x`
 
 ---
 
@@ -177,6 +181,8 @@ Rules:
 - Unreadable file or unsupported codec is a permanent failure (no retry).
 
 **Decision:** A (`ffprobe`/`ffmpeg` over presigned URL)
+
+**Libraries:** `@aws-sdk/lib-storage@^3.x`
 
 ---
 
@@ -249,6 +255,8 @@ Rules:
 Rules: URL lifetime of 6 hours for playback and download. In Phase 03 every video is a draft, so only the owner gets a URL; anonymous access arrives with publication (Phases 04 and 05).
 
 **Decision:** A (presigned GET URLs)
+
+**Libraries:** `@aws-sdk/s3-request-presigner@^3.x`
 
 **Revisions:**
 
