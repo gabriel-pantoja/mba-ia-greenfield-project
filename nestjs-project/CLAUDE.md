@@ -36,6 +36,7 @@ Services:
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
 - `redis` — job queue (BullMQ), reachable only inside the network
 - `seaweedfs` — S3 object storage, port `8333`. `S3_PUBLIC_ENDPOINT` only signs URLs used by the browser
+- `mailpit` — development e-mail, web UI on port `8025`
 - `video-worker` — runs `npm run start:worker:dev`, no HTTP port. It does not reload: `docker compose restart video-worker` after changing code
 
 All verification and teardown commands run on the **host machine**:
@@ -122,8 +123,9 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
-- `setupFiles: ["dotenv/config"]` — without this, `.env` is not loaded inside the Jest process. `DB_HOST`, `JWT_SECRET`, etc. fall back to undefined or to the host's `localhost`, breaking container-to-container DNS.
+- `setupFiles` starts with `"dotenv/config"`, followed by `src/test/setup-env.ts` (test-only overrides) — without the first, `.env` is not loaded inside the Jest process. `DB_HOST`, `JWT_SECRET`, etc. fall back to undefined or to the host's `localhost`, breaking container-to-container DNS.
 - `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
+- `test/jest-e2e.json` sets `maxWorkers: 1`, because the e2e suites share the database.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.
 
