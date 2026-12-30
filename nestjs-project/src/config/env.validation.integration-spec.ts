@@ -1,4 +1,4 @@
-import type { ValidationResult } from 'joi';
+import type { ValidationError } from 'joi';
 import { envValidationSchema } from './env.validation';
 
 const requiredEnv = {
@@ -13,7 +13,7 @@ const requiredEnv = {
 
 const validate = (
   env: Record<string, string>,
-): ValidationResult<Record<string, unknown>> =>
+): { error?: ValidationError; value: Record<string, unknown> } =>
   envValidationSchema.validate(
     { ...requiredEnv, ...env },
     { allowUnknown: true, abortEarly: false },
