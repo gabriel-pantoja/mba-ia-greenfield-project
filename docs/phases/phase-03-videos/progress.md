@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 8/15 completed
+**SIs:** 9/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -52,8 +52,8 @@
 - **Observations:** none
 
 ### SI-03.9 — Serviço de Mídia
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 8 unit (formatos), 6 integração
 - **Observations:** none
 
 ### SI-03.10 — Worker e Pipeline de Processamento
