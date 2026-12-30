@@ -1,15 +1,24 @@
+import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { Channel } from '../channels/entities/channel.entity';
+import queueConfig from '../config/queue.config';
+import storageConfig from '../config/storage.config';
+import videoConfig from '../config/video.config';
 import { createTestDataSource } from '../test/create-test-data-source';
 import { User } from '../users/entities/user.entity';
 import { Video } from './entities/video.entity';
 import { VideosModule } from './videos.module';
+import { VideosService } from './videos.service';
 
 describe('VideosModule', () => {
-  it('should compile with the Video repository', async () => {
+  it('should compile and provide VideosService', async () => {
     const module = await Test.createTestingModule({
       imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          load: [queueConfig, storageConfig, videoConfig],
+        }),
         TypeOrmModule.forRoot(
           createTestDataSource([User, Channel, Video]).options,
         ),
@@ -17,9 +26,7 @@ describe('VideosModule', () => {
       ],
     }).compile();
 
-    expect(
-      module.get(getRepositoryToken(Video), { strict: false }),
-    ).toBeDefined();
+    expect(module.get(VideosService, { strict: false })).toBeDefined();
     await module.close();
   }, 30000);
 });

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 4/15 completed
+**SIs:** 5/15 completed
 
 ### SI-03.1 — Infraestrutura, Dependências e Configuração
 - **Status:** completed
@@ -31,8 +31,8 @@
   - Além de `enableOfflineQueue: false`, o enfileiramento tem limite de 3s: o BullMQ segura o `add` até a primeira conexão.
 
 ### SI-03.5 — Iniciar Upload
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 4 unit, 5 E2E (mais o módulo)
 - **Observations:** none
 
 ### SI-03.6 — Consultar Vídeo

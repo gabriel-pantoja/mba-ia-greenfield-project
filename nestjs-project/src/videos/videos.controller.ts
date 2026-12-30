@@ -1,0 +1,54 @@
+import { Body, Controller, Post, Res } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
+import type { JwtPayload } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
+import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import { InitiateUploadResponseDto } from './dto/upload-response.dto';
+import { VideosService } from './videos.service';
+
+const errorSchema = { $ref: getSchemaPath(ApiErrorEnvelope) };
+
+@ApiTags('videos')
+@ApiBearerAuth('access-token')
+@ApiResponse({ status: 401, description: 'Unauthorized' })
+@ApiResponse({ status: 429, description: 'Too many requests' })
+@Throttle({
+  default: {
+    limit: 120,
+    ttl: 60000,
+    // Runs after the JWT guard, so the limit follows the user and not the IP
+    getTracker: (req: Record<string, any>) => (req.user as JwtPayload).sub,
+  },
+})
+@Controller('videos')
+export class VideosController {
+  constructor(private readonly videosService: VideosService) {}
+
+  @Post()
+  @ApiOperation({
+    summary: 'Start a video upload',
+    description:
+      'Creates the video as a draft and returns one signed URL per part, to be sent directly to the storage.',
+  })
+  @ApiResponse({ status: 201, type: InitiateUploadResponseDto })
+  @ApiResponse({ status: 400, schema: errorSchema })
+  @ApiResponse({ status: 413, schema: errorSchema })
+  async initiateUpload(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: InitiateUploadDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<InitiateUploadResponseDto> {
+    const upload = await this.videosService.initiateUpload(user.sub, dto);
+    res.location(`/videos/${upload.id}`);
+    return upload;
+  }
+}
